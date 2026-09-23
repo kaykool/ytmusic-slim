@@ -202,13 +202,13 @@ class MutationObserverShim {
   }
 }
 
-export class MediaSourceShim {
+class MediaSource {
   constructor() {
     this.sourceBuffers = [];
     this.readyState = 'open';
   }
   addSourceBuffer(type) {
-    const sb = new SourceBufferShim(this, type);
+    const sb = new SourceBuffer(this, type);
     this.sourceBuffers.push(sb);
     return sb;
   }
@@ -217,7 +217,7 @@ export class MediaSourceShim {
   }
 }
 
-export class SourceBufferShim extends EventTarget {
+class SourceBuffer extends EventTarget {
   constructor(ms, type) {
     super();
     this.mediaSource = ms;
@@ -323,8 +323,8 @@ export function runInject({
 
   const context = {
     document,
-    MediaSource: MediaSourceShim,
-    SourceBuffer: SourceBufferShim,
+    MediaSource,
+    SourceBuffer,
     EventTarget,
     Event,
     queueMicrotask,
@@ -386,7 +386,7 @@ function adopt(node, owner) {
   for (const child of node.children) adopt(child, owner);
 }
 
-export { MutationObserverShim, Img, El as ElementShim };
+export { MutationObserverShim, Img, El as ElementShim, MediaSource, SourceBuffer };
 export const mutationObservers = () => MutationObserverShim.instances;
 export const resetObservers = () => {
   MutationObserverShim.instances = [];

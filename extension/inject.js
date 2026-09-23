@@ -19,6 +19,22 @@
   } catch (e) {}
 
   // 2. Synthetic MockSourceBuffer for video streams
+  //
+  // This is the FALLBACK path. Normally the document_start `deviceIsAudioOnly`
+  // property stops YouTube Music from requesting a video stream at all, and this
+  // class is never constructed. Keeping it means a player refactor that defeats the
+  // property (an own config property, or a null-prototype object) degrades to
+  // "video diverted" rather than "video decodes".
+  //
+  // Fidelity notes, so the deliberate deviations are not mistaken for oversights:
+  //
+  //   * `buffered` reports a large fixed range ONCE something has been appended. It
+  //     does not reflect what was actually appended, which the MSE spec requires of
+  //     a real SourceBuffer. That is intentional: the player uses this range to
+  //     decide whether it still needs to fetch video, so reporting the truth would
+  //     make it fetch and append video purely to fill a buffer nobody renders. The
+  //     honest part is kept: an empty buffer reports length 0.
+  //   * `updating` is a plain writable property, where the real one is readonly.
   class MockSourceBuffer extends EventTarget {
     constructor(mediaSource, type) {
       super();
@@ -35,16 +51,31 @@
       this.onupdateend = null;
       this.onerror = null;
       this.onabort = null;
+      this._pending = null;
+      this._hasData = false;
     }
 
-    // Report buffer as perpetually full far ahead of currentTime to prevent stalls
+    // Empty until something is appended; generous afterwards, by design (see above).
     get buffered() {
+      if (!this._hasData) {
+        return {
+          length: 0,
+          start() {
+            throw new Error('IndexSizeError');
+          },
+          end() {
+            throw new Error('IndexSizeError');
+          }
+        };
+      }
       return {
         length: 1,
         start(i) {
+          if (i !== 0) throw new Error('IndexSizeError');
           return 0;
         },
         end(i) {
+          if (i !== 0) throw new Error('IndexSizeError');
           return 100000;
         }
       };
@@ -58,39 +89,44 @@
       this.dispatchEvent(evt);
     }
 
-    appendBuffer(buf) {
+    _schedule(events) {
       this.updating = true;
+      this._hasData = true;
       this._dispatch('updatestart', this.onupdatestart);
-
-      queueMicrotask(() => {
+      // setTimeout, not queueMicrotask: the real updateend lands in a later task,
+      // and a microtask one lets page code observe `updating === false` in the same
+      // task it appended from, which the spec does not allow.
+      const token = setTimeout(() => {
+        if (this._pending !== token) return; // superseded by abort()
+        this._pending = null;
         this.updating = false;
-        this._dispatch('update', this.onupdate);
-        this._dispatch('updateend', this.onupdateend);
-      });
+        for (const name of events) this._dispatch(name, this['on' + name]);
+      }, 0);
+      this._pending = token;
+    }
+
+    appendBuffer() {
+      // MSE 2 section 5.5.4 step 2.
+      if (this.updating) throw new Error('InvalidStateError');
+      this._schedule(['update', 'updateend']);
     }
 
     abort() {
-      const wasUpdating = this.updating;
+      if (!this.updating) return;
+      clearTimeout(this._pending);
+      this._pending = null;
       this.updating = false;
-      if (wasUpdating) {
-        queueMicrotask(() => {
-          this._dispatch('abort', this.onabort);
-          this._dispatch('updateend', this.onupdateend);
-        });
-      }
+      this._dispatch('abort', this.onabort);
+      this._dispatch('updateend', this.onupdateend);
     }
 
-    remove(start, end) {
-      this.updating = true;
-      this._dispatch('updatestart', this.onupdatestart);
-      queueMicrotask(() => {
-        this.updating = false;
-        this._dispatch('update', this.onupdate);
-        this._dispatch('updateend', this.onupdateend);
-      });
+    remove() {
+      if (this.updating) throw new Error('InvalidStateError');
+      this._schedule(['update', 'updateend']);
     }
 
     changeType(type) {
+      if (this.updating) throw new Error('InvalidStateError');
       this.type = type;
     }
   }
