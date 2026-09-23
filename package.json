@@ -1,0 +1,10 @@
+{
+  "name": "ytmusic-slim",
+  "private": true,
+  "scripts": {
+    "check": "bun scripts/check.mjs"
+  },
+  "dependencies": {
+    "puppeteer-core": "^24"
+  }
+}

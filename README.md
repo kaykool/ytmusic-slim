@@ -35,6 +35,8 @@ document.querySelector('video').getVideoPlaybackQuality().totalVideoFrames
 
 The output will stay at `0` throughout playback.
 
+Automated: `bun install && bun run check` (launches Chromium, asserts zero decoded frames while audio plays).
+
 ## License
 
 MIT
