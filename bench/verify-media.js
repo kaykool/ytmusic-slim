@@ -21,7 +21,7 @@
 //
 // Usage: bun run bench/verify-media.js [--seconds N] [--ids id,id]
 import path from 'node:path';
-import { launchBrave } from './browser.js';
+import { launchBrave, freshPage, openAndPlay } from './browser.js';
 import { PROBE_SOURCE, SNAPSHOT } from './probe.js';
 
 const EXT_DIR = path.resolve(import.meta.dir, '..', 'extension');
@@ -41,22 +41,12 @@ function check(ok, label, detail) {
 
 async function run({ withExtension, id, seconds }) {
   const browser = await launchBrave({ extensionDir: withExtension ? EXT_DIR : null });
-  const page = await (async () => {
-    const pages = await browser.pages();
-    return pages[0] || (await browser.newPage());
-  })();
+  // Always a page this process owns: reusing the restored first tab races with
+  // Brave's session restore and throws on a detached frame.
+  const page = await freshPage(browser);
   try {
     await page.evaluateOnNewDocument(PROBE_SOURCE);
-    await page.goto(`https://music.youtube.com/watch?v=${id}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
-    await page.waitForSelector('video, audio', { timeout: 60000 });
-    const started = await page
-      .waitForFunction(() => {
-        const el = document.querySelector('video, audio');
-        if (!el) return false;
-        if (el.paused) el.play().catch(() => {});
-        return el.readyState >= 2 && !el.paused;
-      }, { timeout: 45000, polling: 500 })
-      .then(() => true).catch(() => false);
+    const started = await openAndPlay(page, `https://music.youtube.com/watch?v=${id}`);
 
     const samples = [];
     const steps = Math.max(2, Math.round((seconds * 1000) / 2000));

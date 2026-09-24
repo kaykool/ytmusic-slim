@@ -14,7 +14,7 @@
 // nothing, so this runs first.
 //
 // Usage: bun run bench/browser-smoke.js
-import { launchBrave, PROFILE_DIR, BRAVE_BIN, assertSafeProfile } from './browser.js';
+import { launchBrave, freshPage, PROFILE_DIR, BRAVE_BIN, assertSafeProfile } from './browser.js';
 
 const failed = [];
 function check(ok, label, detail) {
@@ -31,8 +31,7 @@ console.log(`INFO  binary=${BRAVE_BIN} profile=${PROFILE_DIR}`);
 const browser = await launchBrave({ extensionDir: new URL('../extension/', import.meta.url).pathname });
 let state;
 try {
-  const pages = await browser.pages();
-  const page = pages[0] || (await browser.newPage());
+  const page = await freshPage(browser);
 
   // Record whether the content script had already run by the time the first page
   // script executed: a document_start MAIN-world script must win that race.

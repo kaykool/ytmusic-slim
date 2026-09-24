@@ -8,7 +8,7 @@
 // If this control fails, every pixel conclusion in the audit is void.
 //
 // Usage: bun run bench/pixels-control.js   (no network, no extension)
-import { launchBrave } from './browser.js';
+import { launchBrave, freshPage } from './browser.js';
 
 // Synthetic frames drawn in-page, then measured by the SAME metric the audit uses.
 const CONTROL = `(async () => {
@@ -114,8 +114,7 @@ const CONTROL = `(async () => {
 const browser = await launchBrave({ extensionDir: null });
 let out;
 try {
-  const pages = await browser.pages();
-  const page = pages[0] || (await browser.newPage());
+  const page = await freshPage(browser);
   await page.goto('about:blank');
   out = await page.evaluate(CONTROL);
 } finally {

@@ -111,3 +111,37 @@ export const median = (xs) => {
   const mid = s.length >> 1;
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
 };
+
+// A fresh page, always.
+//
+// Reusing `browser.pages()[0]` across launches is a live-fire bug: Brave restores
+// the previous session, so the first target can be a leftover tab from the prior
+// run that is already being torn down. Touching it throws
+// "Attempted to use detached Frame". Opening our own page makes every run start
+// from a page this process owns, and closing only that page at the end keeps the
+// session stable for the next launch.
+export async function freshPage(browser) {
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1280, height: 900 }).catch(() => {});
+  return page;
+}
+
+// Navigates and waits until a media element is present and playing. Returns
+// whether playback actually started, and never throws on a slow or absent player:
+// the caller decides what a failure means.
+export async function openAndPlay(page, url, { timeout = 60000 } = {}) {
+  await page.goto(url, { waitUntil: 'domcontentloaded', timeout });
+  await page.waitForSelector('video, audio', { timeout });
+  return page
+    .waitForFunction(
+      () => {
+        const el = document.querySelector('video, audio');
+        if (!el) return false;
+        if (el.paused) el.play().catch(() => {});
+        return el.readyState >= 2 && !el.paused;
+      },
+      { timeout: 45000, polling: 500 }
+    )
+    .then(() => true)
+    .catch(() => false);
+}

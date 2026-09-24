@@ -15,7 +15,7 @@
 //
 // Usage: bun run bench/verify-css.js [url]
 import path from 'node:path';
-import { launchBrave } from './browser.js';
+import { launchBrave, freshPage } from './browser.js';
 
 const EXT_DIR = path.resolve(import.meta.dir, '..', 'extension');
 const URL_ = process.argv.find((a) => a.startsWith('http')) || 'https://music.youtube.com/watch?v=9bZkp7q19f0';
@@ -126,8 +126,7 @@ const browser = await launchBrave({ extensionDir: EXT_DIR });
 let data;
 let probes;
 try {
-  const pages = await browser.pages();
-  const page = pages[0] || (await browser.newPage());
+  const page = await freshPage(browser);
   await page.setViewport({ width: 1280, height: 900 });
   await page.goto(URL_, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForSelector('video, audio', { timeout: 60000 });
