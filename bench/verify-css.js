@@ -191,6 +191,29 @@ check(
 check(data.blurUsers?.inPlayerPage === 0, 'no backdrop-filter blur remains in the player page', `inPlayerPage=${data.blurUsers?.inPlayerPage}`);
 check(data.blurUsers?.count === 0, 'no backdrop-filter blur remains on the page', `total=${data.blurUsers?.count} ${JSON.stringify(data.blurUsers?.samples)}`);
 
+// Feature 6: the compositing layer is actually released.
+// This value was collected from the start but never asserted, so removing the
+// will-change rule survived every gate. $player-page carries
+// `will-change: transform` in the shipped app, so this is a real assertion.
+check(
+  Array.isArray(data.willChange) && data.willChange.length > 0,
+  'CONTROL the will-change targets exist on the page',
+  JSON.stringify(data.willChange)
+);
+check(
+  data.willChange?.every((w) => w.endsWith('=auto')),
+  'player page will-change is released (no promoted compositing layer)',
+  JSON.stringify(data.willChange)
+);
+
+// Feature 7: the album art must be fitted, not stretched or cropped.
+check(data.art?.objectFit === 'contain', 'album art is aspect-fitted', `object-fit=${data.art?.objectFit}`);
+check(
+  data.art?.maxWidth === '100%' && data.art?.maxHeight === '100%',
+  'album art is bounded by its container',
+  `max-width=${data.art?.maxWidth} max-height=${data.art?.maxHeight}`
+);
+
 // Feature 5: attribute scoping. With the opt-in attribute removed, nothing applies.
 check(data.attribute === 'true', 'the opt-in attribute is set', `data-ytm-audio-only=${data.attribute}`);
 check(

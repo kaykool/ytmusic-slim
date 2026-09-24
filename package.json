@@ -1,8 +1,19 @@
 {
   "name": "ytmusic-slim",
   "private": true,
+  "type": "module",
   "scripts": {
-    "check": "bun scripts/check.mjs"
+    "check": "bun scripts/check.mjs",
+    "check:quick": "bun scripts/check.mjs --quick",
+    "test": "bun test test/",
+    "verify:static": "bun bench/verify-static.js",
+    "verify:css": "bun bench/verify-css.js",
+    "verify:media": "bun bench/verify-media.js",
+    "verify:smoke": "bun bench/browser-smoke.js",
+    "control:pixels": "bun bench/pixels-control.js",
+    "bench": "bun bench/stats.js",
+    "mutate": "bun bench/mutate.js",
+    "mutate:browser": "bun bench/mutate.js --browser"
   },
   "dependencies": {
     "puppeteer-core": "^24"
