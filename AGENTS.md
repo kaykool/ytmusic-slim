@@ -15,5 +15,4 @@ Single-context layout (`CONTEXT.md` and `docs/adr/`). See `docs/agents/domain.md
 ## Browser Automation & Testing
 
 - For browser automation and verification, NEVER use managed clean Chromium.
-- Always use Brave (`/usr/bin/brave`) with the testing profile (`/home/sw/.config/BraveSoftware/Brave-Browser`).
-- Never touch or target `brave-origin` (reserved for daily user tasks).
+- Always use Brave Origin (`/usr/bin/brave-origin`) with the authenticated profile (`/home/sw/.config/BraveSoftware/Brave-Origin`).

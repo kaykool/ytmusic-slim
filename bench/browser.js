@@ -3,9 +3,8 @@ import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 
 export const EXT_DIR = path.resolve(import.meta.dir, '..', 'extension');
-export const BRAVE_BIN = process.env.BRAVE_BIN || '/usr/bin/brave';
-export const PROFILE_DIR = process.env.BRAVE_USER_DATA_DIR || '/home/sw/.config/BraveSoftware/Brave-Browser';
-export const FORBIDDEN_PROFILES = ['brave-origin', 'Brave-Origin'];
+export const BRAVE_BIN = process.env.BRAVE_BIN || '/usr/bin/brave-origin';
+export const PROFILE_DIR = process.env.BRAVE_USER_DATA_DIR || '/home/sw/.config/BraveSoftware/Brave-Origin';
 
 export const argOf = (name, dflt, argv = process.argv.slice(2)) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : dflt; };
 
@@ -21,8 +20,9 @@ export function makeChecker() {
 }
 
 export function assertSafeProfile(dir) {
-  if (path.basename(path.resolve(dir)).toLowerCase().includes('origin')) {
-    throw new Error(`refusing to launch: profile "${dir}" looks like the reserved daily-driver profile. Use ${PROFILE_DIR}.`);
+  const resolved = path.resolve(dir);
+  if (!resolved.includes('BraveSoftware') || resolved.startsWith('/tmp')) {
+    throw new Error(`refusing to launch: profile "${dir}" is not a real Brave profile.`);
   }
 }
 

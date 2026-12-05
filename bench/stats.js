@@ -7,8 +7,9 @@ const AS_JSON = process.argv.includes('--json');
 
 async function one({ withExtension, id, seconds }) {
   const browser = await launchBrave({ extensionDir: withExtension ? EXT_DIR : null });
+  let page;
   try {
-    const page = await freshPage(browser);
+    page = await freshPage(browser);
     await page.evaluateOnNewDocument(PROBE_SOURCE);
     const started = await openAndPlay(page, /^https?:/.test(id) ? id : `https://music.youtube.com/watch?v=${id}`);
     await new Promise((r) => setTimeout(r, 3000));
@@ -24,7 +25,7 @@ async function one({ withExtension, id, seconds }) {
       stalled: f.events?.stalled ?? 0, errors: f.events?.error ?? 0, totalCpuS: +dCpu.total.toFixed(2),
       gpuCpuS: +(dCpu.byType.gpu ?? dCpu.byType.GPU ?? 0).toFixed(2), rendererCpuS: +(dCpu.byType.renderer ?? 0).toFixed(2), cpuPerAudioSec: null,
     };
-  } finally { await browser.close().catch(() => {}); }
+  } finally { await page?.close().catch(() => {}); await browser.close().catch(() => {}); }
 }
 
 const raw = [];

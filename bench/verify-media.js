@@ -24,7 +24,7 @@ async function run({ withExtension, id, seconds }) {
       videoBytes: sumBy('video/'), audioBytes: sumBy('audio/'), mediaErrors: final.events?.error ?? 0,
       probeErrors: final.probeErrors || [], attr: final.attr,
     };
-  } finally { await browser.close().catch(() => {}); }
+  } finally { await page.close().catch(() => {}); await browser.close().catch(() => {}); }
 }
 
 console.log(`\n=== media gate: ${SECONDS}s per run ===\n`);

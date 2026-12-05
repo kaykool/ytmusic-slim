@@ -46,9 +46,9 @@ const CONTROL = `(async () => {
 })()`;
 
 const browser = await launchBrave({ extensionDir: null });
-let out;
-try { const page = await freshPage(browser); await page.goto('about:blank'); out = await page.evaluate(CONTROL); }
-finally { await browser.close().catch(() => {}); }
+let out, page;
+try { page = await freshPage(browser); await page.goto('about:blank'); out = await page.evaluate(CONTROL); }
+finally { await page?.close().catch(() => {}); await browser.close().catch(() => {}); }
 
 console.log(JSON.stringify(out, null, 2));
 const { check, failed } = makeChecker();

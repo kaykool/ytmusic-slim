@@ -2,14 +2,14 @@ import { EXT_DIR, makeChecker, launchBrave, freshPage, PROFILE_DIR, BRAVE_BIN, a
 
 const { check, failed } = makeChecker();
 assertSafeProfile(PROFILE_DIR);
-check(true, 'profile is not the reserved daily-driver profile', PROFILE_DIR);
-check(!/origin/i.test(PROFILE_DIR), 'profile path contains no "origin"', PROFILE_DIR);
+check(/brave-origin/.test(BRAVE_BIN), 'binary targets brave-origin', BRAVE_BIN);
+check(/BraveSoftware/.test(PROFILE_DIR), 'profile is a real Brave profile', PROFILE_DIR);
 console.log(`INFO  binary=${BRAVE_BIN} profile=${PROFILE_DIR}`);
 
 const browser = await launchBrave({ extensionDir: EXT_DIR });
-let state;
+let state, page;
 try {
-  const page = await freshPage(browser);
+  page = await freshPage(browser);
   await page.evaluateOnNewDocument(`(() => {
     const read = () => { try { return document.documentElement ? document.documentElement.getAttribute('data-ytm-audio-only') : null; } catch (e) { return 'THREW:' + e.name; } };
     window.__early = { atStart: read(), atDomContentLoaded: null, docElAtStart: document.documentElement ? 'HTML' : null };
@@ -28,7 +28,7 @@ try {
       url: location.href,
     };
   })()`);
-} finally { await browser.close().catch(() => {}); }
+} finally { await page?.close().catch(() => {}); await browser.close().catch(() => {}); }
 
 console.log('INFO  ' + JSON.stringify(state));
 check(state.attr === 'true', 'the opt-in attribute is set on <html>', `data-ytm-audio-only=${state.attr}`);

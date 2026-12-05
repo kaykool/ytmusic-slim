@@ -44,9 +44,9 @@ const PROBE = (classes) => `(() => {
 })()`;
 
 const browser = await launchBrave({ extensionDir: EXT_DIR });
-let data, probes;
+let data, probes, page;
 try {
-  const page = await freshPage(browser);
+  page = await freshPage(browser);
   await openAndPlay(page, URL_);
   await new Promise((r) => setTimeout(r, 9000));
   data = await page.evaluate(INSPECT);
@@ -56,7 +56,7 @@ try {
     const ov = document.querySelector('ytmusic-player-queue-item ytmusic-background-overlay-renderer#background');
     return { queueOverlay: ov ? getComputedStyle(ov).display : null, attr: document.documentElement.getAttribute('data-ytm-audio-only') };
   })()`);
-} finally { await browser.close().catch(() => {}); }
+} finally { await page?.close().catch(() => {}); await browser.close().catch(() => {}); }
 
 console.log(JSON.stringify({ ...data, probes }, null, 2));
 const { check, failed } = makeChecker();
