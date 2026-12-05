@@ -1,108 +1,36 @@
-/* Declarative CSS for video suppression, lightweight styling, and album art presentation.
- *
- * Every selector here was checked against a live music.youtube.com page. Two kinds
- * of mistake are possible and both were present in an earlier revision:
- *
- *   * DEAD selectors, which parse fine and match nothing, so the feature silently
- *     does nothing while a "selectors are valid" check still passes.
- *   * OVER-MATCHING selectors, which hit unrelated elements. `ytmusic-player-page
- *     #background` was written to kill the ambient layer but actually matched 51
- *     `ytmusic-background-overlay-renderer#background` nodes inside QUEUE items and
- *     hid the queue thumbnail overlay. bench/verify-css.js asserts computed style
- *     against this so it cannot come back.
- *
- * Cost note: the universal `backdrop-filter` rule below is scoped to the player
- * subtree. Measured on a watch page, `html[...] *` swept 3,912 elements to
- * neutralise 2 that actually use a backdrop filter, both of which live inside
- * `ytmusic-player`; the scoped form covers 595 and still neutralises both.
- */
-
-/* 1. Video Suppression
- * `#song-video` is the real container. The `video` selectors are the fallback for
- * the case where YouTube Music renders a <video> element anyway: in audio-only mode
- * the element is an <audio>, so these match nothing right now, on purpose. */
-html[data-ytm-audio-only="true"] ytmusic-player #song-video,
 html[data-ytm-audio-only="true"] #song-video,
 html[data-ytm-audio-only="true"] #player video,
-html[data-ytm-audio-only="true"] video.html5-main-video {
-  display: none !important;
-}
+html[data-ytm-audio-only="true"] video.html5-main-video { display: none !important; }
 
-/* 2. Album Art Centering */
-html[data-ytm-audio-only="true"] ytmusic-player #song-image,
 html[data-ytm-audio-only="true"] #song-image {
-  display: flex !important;
-  visibility: visible !important;
-  opacity: 1 !important;
-  align-items: center !important;
-  justify-content: center !important;
-  background-color: #000 !important;
+  display: flex !important; visibility: visible !important; opacity: 1 !important;
+  align-items: center !important; justify-content: center !important; background-color: #000 !important;
 }
 
-/* Style album art thumbnail with aspect-fit contain */
-html[data-ytm-audio-only="true"] ytmusic-player #song-image #thumbnail,
-html[data-ytm-audio-only="true"] ytmusic-player #song-image #thumbnail img,
+html[data-ytm-audio-only="true"] #song-image #thumbnail,
+html[data-ytm-audio-only="true"] #song-image #thumbnail img,
 html[data-ytm-audio-only="true"] #song-image img#img {
-  display: block !important;
-  visibility: visible !important;
-  opacity: 1 !important;
-  max-width: 100% !important;
-  max-height: 100% !important;
-  object-fit: contain !important;
+  display: block !important; visibility: visible !important; opacity: 1 !important;
+  max-width: 100% !important; max-height: 100% !important; object-fit: contain !important;
 }
 
-/* 3. Strip Ambient Lighting & Blurred Canvases
- * The legacy canvas-based ambient layers (#blurred-background,
- * #player-page-blurred-background, .canvas-blurred-background) and
- * `ytmusic-player-page canvas` no longer exist in any YouTube Music build: they
- * match zero elements on watch, home, library and explore pages, and the app ships
- * no <canvas> at all. `.immersive-background` is what ambient means today.
- *
- * The previous revision also listed `ytmusic-player-page #background`. That id is
- * reused by every queue-item overlay, so the rule hid 51 unrelated elements. The
- * scoped selector below cannot reach them. */
 html[data-ytm-audio-only="true"] .immersive-background,
 html[data-ytm-audio-only="true"] ytmusic-player-page .background-image,
 html[data-ytm-audio-only="true"] ytmusic-player-page .background-thumbnail,
-html[data-ytm-audio-only="true"] ytmusic-player-page .background-gradient {
-  display: none !important;
-}
+html[data-ytm-audio-only="true"] ytmusic-player-page .background-gradient { display: none !important; }
 
-/* 4. Disable Expensive Backdrop Filters
- * Scoped to the player surfaces rather than every element on the page. Both of the
- * elements on a watch page that carry a real backdrop filter live inside
- * `ytmusic-player`, so this keeps the effect and drops 85% of the matching cost.
- * -webkit-backdrop-filter is kept as a legacy alias for older Blink. */
 html[data-ytm-audio-only="true"] ytmusic-player,
 html[data-ytm-audio-only="true"] ytmusic-player *,
 html[data-ytm-audio-only="true"] ytmusic-player-bar,
-html[data-ytm-audio-only="true"] ytmusic-player-bar * {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
+html[data-ytm-audio-only="true"] ytmusic-player-bar * { backdrop-filter: none !important; }
 
-/* 5. Strip Box Shadows and Text Shadows
- * No targeted element carries a box-shadow or text-shadow in the current builds,
- * so this is insurance against restyling rather than an active saving. Kept
- * because it is narrow (7 concrete elements) and costs no per-mutation work.
- * `paper-dialog` was removed: YouTube Music has migrated to its own dialog
- * elements and the selector matched nothing on any page tested. */
 html[data-ytm-audio-only="true"] ytmusic-player,
 html[data-ytm-audio-only="true"] ytmusic-player-bar,
 html[data-ytm-audio-only="true"] ytmusic-nav-bar,
 html[data-ytm-audio-only="true"] #player-page,
 html[data-ytm-audio-only="true"] #song-image,
 html[data-ytm-audio-only="true"] .thumbnail,
-html[data-ytm-audio-only="true"] #guide-wrapper {
-  box-shadow: none !important;
-  text-shadow: none !important;
-}
+html[data-ytm-audio-only="true"] #guide-wrapper { box-shadow: none !important; text-shadow: none !important; }
 
-/* 6. Release Compositing Layer Memory
- * Measured, not assumed: `#player-page` carries `will-change: transform` in the
- * shipped app, which promotes the whole player page to its own compositing layer.
- * This resets it. `ytmusic-player` is already `auto` and is listed for symmetry. */
 html[data-ytm-audio-only="true"] ytmusic-player-page,
-html[data-ytm-audio-only="true"] ytmusic-player {
-  will-change: auto !important;
-}
+html[data-ytm-audio-only="true"] ytmusic-player { will-change: auto !important; }
