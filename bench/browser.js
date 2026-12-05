@@ -45,8 +45,8 @@ export async function launchBrave({ extensionDir = null, windowSize = '1280,900'
   ];
   if (extensionDir) args.push(`--disable-extensions-except=${extensionDir}`, `--load-extension=${extensionDir}`);
   return puppeteer.launch({
-    executablePath: BRAVE_BIN, userDataDir: PROFILE_DIR, headless: false, args,
-    defaultViewport: null, protocolTimeout: 180000, ignoreDefaultArgs: ['--disable-extensions'],
+    executablePath: BRAVE_BIN, userDataDir: PROFILE_DIR, headless: false, args, defaultViewport: null, protocolTimeout: 180000,
+    ignoreDefaultArgs: ['--disable-extensions', '--password-store=basic', '--use-mock-keychain', '--enable-automation', '--disable-sync'],
   });
 }
 
